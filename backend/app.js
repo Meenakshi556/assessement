@@ -7,15 +7,13 @@ const errorHandler = require('./common/middleware/errorHandler');
 
 const authRoutes = require('./modules/auth/auth.routes');
 const userRoutes = require('./modules/users/users.routes');
-const doctorRoutes = require('./modules/doctors/doctors.routes');
-const patientRoutes = require('./modules/patients/patients.routes');
-const appointmentRoutes = require('./modules/appointments/appointments.routes');
-const billingRoutes = require('./modules/billing/billing.routes');
-const diagnosticsRoutes = require('./modules/diagnostics/diagnostics.routes');
-const admissionsRoutes = require('./modules/admissions/admissions.routes');
 const reportsRoutes = require('./modules/reports/reports.routes');
-const emrRoutes = require('./modules/emr/emr.routes');
-const postsRoutes = require('./modules/posts/posts.routes');
+const drivesRoutes = require('./modules/drives/drives.routes');
+const jamRoutes = require('./modules/jam/jam.routes');
+const reviewsRoutes = require('./modules/reviews/reviews.routes');
+const notificationsRoutes = require('./modules/notifications/notifications.routes');
+const exportsRoutes = require('./modules/exports/exports.routes');
+const questionsRoutes = require('./modules/questions/questions.routes');
 
 const app = express();
 
@@ -26,20 +24,18 @@ app.use(morgan('dev'));
 app.use('/uploads', express.static('uploads'));
 
 app.get('/health', (req, res) => {
-  res.json({ success: true, message: 'HMS API running' });
+  res.json({ success: true, message: 'AmivelTech Assessment API running' });
 });
 
 app.use('/api/v1/auth', authRoutes);
 app.use('/api/v1/users', userRoutes);
-app.use('/api/v1/doctors', doctorRoutes);
-app.use('/api/v1/patients', patientRoutes);
-app.use('/api/v1/appointments', appointmentRoutes);
-app.use('/api/v1/billing', billingRoutes);
-app.use('/api/v1/diagnostics', diagnosticsRoutes);
-app.use('/api/v1/admissions', admissionsRoutes);
 app.use('/api/v1/reports', reportsRoutes);
-app.use('/api/v1/emr', emrRoutes);
-app.use('/api/v1/posts', postsRoutes);
+app.use('/api/v1/drives', drivesRoutes);
+app.use('/api/v1/jam', jamRoutes);
+app.use('/api/v1/reviews', reviewsRoutes);
+app.use('/api/v1/notifications', notificationsRoutes);
+app.use('/api/v1/exports', exportsRoutes);
+app.use('/api/v1/questions', questionsRoutes);
 
 app.use(errorHandler);
 

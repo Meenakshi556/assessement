@@ -1,13 +1,13 @@
 const model = require('./reports.model');
 
 const getAnalytics = async () => {
-  const [revenue, doctorPerformance, patientStats] = await Promise.all([
-    model.getRevenueSummary(),
-    model.getDoctorPerformance(),
-    model.getPatientStats()
+  const [registrationTrend, roundPerformance, studentStats] = await Promise.all([
+    model.getRegistrationTrend(),
+    model.getRoundPerformance(),
+    model.getStudentStats()
   ]);
 
-  return { revenue, doctorPerformance, patientStats };
+  return { registrationTrend, roundPerformance, studentStats };
 };
 
 module.exports = { getAnalytics };

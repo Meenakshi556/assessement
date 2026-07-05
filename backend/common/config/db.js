@@ -16,12 +16,41 @@ pool.on('error', (error) => {
 });
 
 let isHealthy = false;
+let schemaReady = false;
+
+const ensureSchema = async () => {
+  if (schemaReady) return;
+
+  await pool.query(`
+    ALTER TABLE hiring_drives
+    ADD COLUMN IF NOT EXISTS manage_actions JSONB NOT NULL DEFAULT '[]'::jsonb
+  `);
+  await pool.query(`
+    ALTER TABLE hiring_drives
+    ADD COLUMN IF NOT EXISTS results_published BOOLEAN NOT NULL DEFAULT FALSE
+  `);
+  await pool.query(`
+    ALTER TABLE student_round_attempts
+    ADD COLUMN IF NOT EXISTS recruiter_remarks TEXT
+  `);
+  await pool.query(`
+    ALTER TABLE student_round_attempts
+    ADD COLUMN IF NOT EXISTS evaluation_status VARCHAR(30)
+  `);
+  await pool.query(`
+    ALTER TABLE student_round_attempts
+    ADD COLUMN IF NOT EXISTS attendance_status VARCHAR(30)
+  `);
+
+  schemaReady = true;
+};
 
 // Health check with retry
 const ensureHealthy = async (retries = 10, delay = 2000) => {
   while (!isHealthy && retries > 0) {
     try {
       await pool.query('SELECT 1');
+      await ensureSchema();
       isHealthy = true;
       console.log('DB connection healthy');
       return;
@@ -41,7 +70,8 @@ module.exports = {
     return pool.query(text, params);
   },
   pool,
-  ensureHealthy  // Call this on app startup: await db.ensureHealthy();
+  ensureHealthy,
+  ensureSchema
 };
 // module.exports = {
 //   query: (text, params) => pool.query(text, params),

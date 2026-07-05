@@ -11,7 +11,7 @@ export default {
           600: '#1666bf',
           700: '#12539b'
         },
-        accent: '#0f766e'
+        accent: '#1d4ed8'
       }
     }
   },

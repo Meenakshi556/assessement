@@ -12,10 +12,10 @@ const getErrorMessage = (error, fallback) => {
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
-  const [token, setToken] = useState(localStorage.getItem('hms_token'));
+  const [token, setToken] = useState(localStorage.getItem('amivel_token'));
 
   useEffect(() => {
-    const savedUser = localStorage.getItem('hms_user');
+    const savedUser = localStorage.getItem('amivel_user');
     if (savedUser) setUser(JSON.parse(savedUser));
   }, []);
 
@@ -23,8 +23,8 @@ export const AuthProvider = ({ children }) => {
     try {
       const { data } = await api.post('/auth/login', { email, password });
       const payload = data.data;
-      localStorage.setItem('hms_token', payload.token);
-      localStorage.setItem('hms_user', JSON.stringify(payload.user));
+      localStorage.setItem('amivel_token', payload.token);
+      localStorage.setItem('amivel_user', JSON.stringify(payload.user));
       setToken(payload.token);
       setUser(payload.user);
       return payload.user;
@@ -35,15 +35,21 @@ export const AuthProvider = ({ children }) => {
 
   const register = async (payload) => {
     try {
-      return await api.post('/auth/register', payload);
+      const { data } = await api.post('/auth/register', payload);
+      const session = data.data;
+      localStorage.setItem('amivel_token', session.token);
+      localStorage.setItem('amivel_user', JSON.stringify(session.user));
+      setToken(session.token);
+      setUser(session.user);
+      return session.user;
     } catch (error) {
       throw new Error(getErrorMessage(error, 'Registration failed. Check that the backend and database are running.'));
     }
   };
 
   const logout = () => {
-    localStorage.removeItem('hms_token');
-    localStorage.removeItem('hms_user');
+    localStorage.removeItem('amivel_token');
+    localStorage.removeItem('amivel_user');
     setToken(null);
     setUser(null);
   };

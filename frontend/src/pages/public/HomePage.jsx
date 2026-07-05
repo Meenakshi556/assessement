@@ -1,89 +1,98 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import api from '../../services/api';
+import logo from '../../images/logo.png';
+
+const platformStats = [
+  { value: '18k+', label: 'Candidates assessed' },
+  { value: '96%', label: 'Auto-evaluated submissions' },
+  { value: '5', label: 'Configurable hiring rounds' },
+  { value: '24/7', label: 'Secure drive monitoring' }
+];
+
+const rounds = [
+  ['01', 'Aptitude', 'Quant, logical, and verbal sections with timer, random questions, and negative marking.'],
+  ['02', 'JAM', 'Audio or video responses with topic banks, manual review, hold, pass, fail, and bypass controls.'],
+  ['03', 'Technical Test', 'MCQ, coding, and subjective questions across Java, Python, SQL, React, Node, DSA, and more.'],
+  ['04', 'Technical Interview', 'Scheduling, meeting links, feedback rubrics, and interviewer scoring.'],
+  ['05', 'HR Interview', 'Communication, leadership, cultural fit, and final selection workflows.']
+];
+
+const modules = [
+  'College access control',
+  'Question bank imports',
+  'Anti-cheating violation logs',
+  'Weighted final ranking',
+  'PDF, Excel, CSV reports'
+];
 
 const HomePage = () => {
-  const [doctors, setDoctors] = useState([]);
-  const [announcements, setAnnouncements] = useState([]);
-
-  useEffect(() => {
-    api.get('/doctors').then((res) => setDoctors(res.data.data.slice(0, 3))).catch(() => setDoctors([]));
-    api.get('/posts/website').then((res) => setAnnouncements(res.data.data.slice(0, 4))).catch(() => setAnnouncements([]));
-  }, []);
-
   return (
-    <div>
-      <section className="gradient-hero">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-16 md:grid-cols-2">
-          <div className="fade-in-up">
-            <h1 className="text-4xl font-bold leading-tight text-slate-900">Advanced Care, Human Touch</h1>
-            <p className="mt-4 text-slate-700">Book appointments, access records, download reports, and manage payments from a single healthcare platform.</p>
-            <div className="mt-6 flex gap-3">
-              <Link to="/book-appointment" className="btn btn-primary">Book Appointment</Link>
-              <Link to="/doctors" className="btn btn-secondary">Find Doctors</Link>
-            </div>
+    <main className="assessment-site">
+      <section className="assessment-hero">
+        <div className="assessment-hero-copy">
+          <img src={logo} alt="AmivelTech" className="assessment-hero-logo" />
+          <p className="assessment-kicker assessment-hero-kicker">Professional assessment system for campus hiring</p>
+          <h1 className="assessment-hero-title">AmivelTech Hiring Assessment Platform</h1>
+          <p className="assessment-hero-text">
+            A secure recruitment operating system for registering students, running multi-round assessments,
+            monitoring integrity, evaluating performance, and selecting candidates with clean admin control.
+          </p>
+          <div className="assessment-actions">
+            <Link to="/register" className="btn btn-primary">Register Candidate</Link>
+            <Link to="/assessment-flow" className="btn btn-secondary">View Assessment Flow</Link>
           </div>
-          <div className="panel p-6 fade-in-up">
-            <h3 className="text-lg font-semibold text-slate-900">Departments</h3>
-            <ul className="mt-4 space-y-3 text-slate-700">
-              <li>Cardiology</li>
-              <li>Neurology</li>
-              <li>Orthopedics</li>
-              <li>General Medicine</li>
-            </ul>
+        </div>
+
+        <div className="assessment-command-panel" aria-label="Assessment command preview">
+          <div className="assessment-panel-head">
+            <span>Live Drive</span>
+            <strong>AmivelTech Graduate Engineer Trainee</strong>
+          </div>
+          <div className="assessment-metric-grid">
+            {platformStats.map((item) => (
+              <div key={item.label} className="assessment-metric">
+                <strong>{item.value}</strong>
+                <span>{item.label}</span>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-12">
-        <div className="mb-6 flex items-center justify-between">
-          <h2 className="text-2xl font-bold text-slate-900">Featured Doctors</h2>
-          <Link to="/doctors" className="text-sm font-medium text-primary-700">View all</Link>
+      <section className="assessment-section">
+        <div className="assessment-section-head">
+          <p className="assessment-kicker">Round engine</p>
+          <h2>Every hiring stage controlled from one place</h2>
         </div>
-        <div className="grid gap-4 md:grid-cols-3">
-          {doctors.map((doc) => (
-            <article key={doc.id} className="rounded-xl border border-slate-200 bg-white p-4">
-              <h3 className="font-semibold text-slate-900">Dr. {doc.full_name}</h3>
-              <p className="text-sm text-slate-600">{doc.specialization}</p>
-              <p className="mt-2 text-sm text-slate-500">{doc.department || 'Department Pending'}</p>
+        <div className="assessment-round-grid">
+          {rounds.map(([step, title, copy]) => (
+            <article key={title} className="assessment-round-card">
+              <span>{step}</span>
+              <h3>{title}</h3>
+              <p>{copy}</p>
             </article>
           ))}
         </div>
       </section>
-      <section className="mx-auto max-w-7xl px-4 py-12">
-        <div className="mb-6 flex items-center justify-between">
-          <h2 className="text-2xl font-bold text-slate-900">Hospital Announcements</h2>
+
+      <section className="assessment-section assessment-split">
+        <div>
+          <p className="assessment-kicker">Admin controlled</p>
+          <h2>Built for recruiters, colleges, students, and super admins</h2>
+          <p>
+            Role-based dashboards keep each user in their lane: recruiters manage only their drives,
+            coordinators see their college, students track their current round, and admins control the full platform.
+          </p>
         </div>
-        <div className="grid gap-4 md:grid-cols-2">
-          {announcements.length ? announcements.map((post) => (
-            <article key={post.id} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-              <p className="text-xs font-semibold uppercase tracking-wide text-primary-700">
-                {new Date(post.website_published_at || post.created_at).toLocaleDateString()}
-              </p>
-              <h3 className="mt-2 text-lg font-semibold text-slate-900">{post.title}</h3>
-              <p className="mt-2 text-sm text-slate-600">{post.content}</p>
-              {post.media_url ? (
-                <img
-                  src={post.media_url}
-                  alt={post.title}
-                  className="mt-4 h-48 w-full rounded-lg object-cover"
-                />
-              ) : null}
-            </article>
-          )) : (
-            <article className="rounded-xl border border-dashed border-slate-300 bg-white p-5 text-sm text-slate-500">
-              No announcements have been published to the website yet.
-            </article>
-          )}
+        <div className="assessment-module-list">
+          {modules.map((module) => (
+            <div key={module} className="assessment-module-item">
+              <span>OK</span>
+              {module}
+            </div>
+          ))}
         </div>
       </section>
-      {/* <section className='hsp-images-grid'>
-        
-        <div className='messege-box'><br />
-          <h1><br /><br />Suvidha Hospital Multi-Speciality & Trauma Centre is a private multi-speciality hospital in Jind that provides general healthcare + emergency trauma care under one roof. It is known locally for handling accidents and critical cases, along with routine treatments.</h1></div>
-        <div className='image-box'><img src="../src/images/main.png" alt=""  /></div>
-      </section> */}
-    </div>
+    </main>
   );
 };
 

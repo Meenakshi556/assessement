@@ -82,7 +82,7 @@ const publishToWebsite = async (postId) => {
     postId,
     platform: 'website',
     publishStatus: 'success',
-    responseMessage: 'Published on hospital website',
+    responseMessage: 'Published on assessment website',
     publishedAt: new Date()
   });
 

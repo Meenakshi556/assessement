@@ -13,4 +13,9 @@ const login = asyncHandler(async (req, res) => {
   return sendResponse(res, StatusCodes.OK, 'Login successful', data);
 });
 
-module.exports = { register, login };
+const changePassword = asyncHandler(async (req, res) => {
+  const data = await authService.changePassword(req.user.id, req.body);
+  return sendResponse(res, StatusCodes.OK, 'Password changed successfully', data);
+});
+
+module.exports = { register, login, changePassword };

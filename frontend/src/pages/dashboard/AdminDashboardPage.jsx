@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
 import { Bar, Line } from 'react-chartjs-2';
+import { useEffect,useState } from 'react';
+import api from '../../services/api';
+import { useNavigate } from 'react-router-dom';
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -8,103 +10,70 @@ import {
   PointElement,
   LineElement,
   Filler,
-  Title,
   Tooltip,
   Legend
 } from 'chart.js';
-import api from '../../services/api';
 
-ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, LineElement, Filler, Title, Tooltip, Legend);
+ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, LineElement, Filler, Tooltip, Legend);
 
-const appointmentsToday = [
-  { time: '09:00', patient: 'Priya Sharma', doctor: 'Dr. Rajesh Kumar', department: 'Cardiology', status: 'Confirmed', tone: 'teal' },
-  { time: '10:30', patient: 'Arjun Mehta', doctor: 'Dr. Meera Nair', department: 'Neurology', status: 'In Queue', tone: 'blue' },
-  { time: '11:00', patient: 'Sunita Rao', doctor: 'Dr. Vikram Singh', department: 'Orthopaedics', status: 'Waiting', tone: 'amber' },
-  { time: '14:00', patient: 'Rahul Gupta', doctor: 'Dr. Anjali Desai', department: 'Oncology', status: 'Scheduled', tone: 'rose' }
+const funnel = [
+  { label: 'Registered', value: '2,847', tone: 'blue', trend: '412 this week' },
+  { label: 'Aptitude Passed', value: '1,934', tone: 'blue', trend: '68% pass rate' },
+  { label: 'Interviews', value: '486', tone: 'blue', trend: '72 scheduled today' },
+  { label: 'Final Selected', value: '128', tone: 'blue', trend: 'Offer letters ready' }
 ];
 
-const activityFeed = [
-  { tone: 'teal', title: 'Patient Ravi Kumar was admitted to Ward B, Bed 14', time: '5 min ago' },
-  { tone: 'blue', title: 'Invoice INV-0482 generated for Rs 24,000', time: '22 min ago' },
-  { tone: 'amber', title: 'Lab report uploaded for Priya Sharma', time: '1 hr ago' },
-  { tone: 'rose', title: 'Dr. Meera Nair updated a prescription', time: '1.5 hr ago' }
+const actions = ['Create Drive', 'Approve Students', 'Import Questions', 'Bypass Round', 'Export Reports', 'Schedule Interview', 'Audit Logs'];
+
+const drives = [
+  { time: '09:00', name: 'GET 2026 - Aptitude', scope: '3 colleges | 824 candidates', status: 'Live', tone: 'blue' },
+  { time: '11:30', name: 'Full Stack - Technical Test', scope: 'React, Node, SQL', status: 'Evaluating', tone: 'blue' },
+  { time: '14:00', name: 'Data Analyst - JAM', scope: 'Manual review queue', status: 'Hold', tone: 'blue' },
+  { time: '16:00', name: 'HR Interview Batch A', scope: '32 candidates', status: 'Scheduled', tone: 'blue' }
 ];
 
-const occupancy = [
-  { label: 'Cardiology', value: '18/20', width: '90%', tone: 'rose' },
-  { label: 'Orthopaedics', value: '12/16', width: '75%', tone: 'amber' },
-  { label: 'Neurology', value: '8/14', width: '57%', tone: 'blue' },
-  { label: 'Paediatrics', value: '10/18', width: '55%', tone: 'purple' },
-  { label: 'General Medicine', value: '25/28', width: '89%', tone: 'teal' }
+const audit = [
+  { tone: 'blue', title: 'Aptitude auto-submission completed for 168 candidates', time: '5 min ago' },
+  { tone: 'blue', title: 'Question bank imported: JavaScript MCQ set', time: '24 min ago' },
+  { tone: 'blue', title: 'Round bypass requested for candidate AMV-2048', time: '1 hr ago' },
+  { tone: 'blue', title: 'Tab switch violation logged for 11 candidates', time: '2 hr ago' }
 ];
 
-const quickActions = [
-  { icon: 'PT', label: 'New Patient' },
-  { icon: 'AP', label: 'Book Appointment' },
-  { icon: 'DX', label: 'Lab Request' },
-  { icon: 'BL', label: 'Generate Invoice' },
-  { icon: 'BD', label: 'Admit Patient' },
-  { icon: 'EM', label: 'EMR / Notes' },
-  { icon: 'AN', label: 'Reports' },
-  { icon: '+', label: 'Quick Reg' }
+const weights = [
+  { label: 'Aptitude', value: '20%', width: '20%', tone: 'blue' },
+  { label: 'JAM', value: '10%', width: '10%', tone: 'blue' },
+  { label: 'Technical Test', value: '30%', width: '30%', tone: 'blue' },
+  { label: 'Technical Interview', value: '25%', width: '25%', tone: 'blue' },
+  { label: 'HR Interview', value: '15%', width: '15%', tone: 'blue' }
 ];
 
-const toneClass = {
-  teal: 'teal',
-  blue: 'blue',
-  amber: 'amber',
-  rose: 'rose',
-  purple: 'purple'
-};
+const toneClass = { blue: 'blue' };
 
 const AdminDashboardPage = () => {
-  const [analytics, setAnalytics] = useState(null);
-
-  useEffect(() => {
-    api.get('/reports/analytics').then((res) => setAnalytics(res.data.data)).catch(() => setAnalytics(null));
-  }, []);
-
-  const performanceChart = {
-    labels: analytics?.doctorPerformance?.map((item) => item.doctor_name) || ['Dr. Kumar', 'Dr. Nair', 'Dr. Singh'],
+  const navigate=useNavigate();
+  const [liveActivity,setLiveActivity]=useState([]);
+  useEffect(()=>{const load=()=>api.get('/notifications/activity-feed/live').then(({data})=>setLiveActivity(data.data)).catch(()=>{});load();const id=window.setInterval(load,30000);return()=>window.clearInterval(id);},[]);
+  const passRateChart = {
+    labels: ['Aptitude', 'JAM', 'Technical', 'Tech Interview', 'HR'],
     datasets: [
       {
-        label: 'Appointments',
-        data: analytics?.doctorPerformance?.map((item) => Number(item.appointments_count)) || [34, 29, 23],
-        backgroundColor: 'rgba(0, 212, 160, 0.78)',
+        label: 'Pass Rate',
+        data: [68, 74, 53, 61, 82],
+        backgroundColor: ['#1d4ed8', '#2563eb', '#3b82f6', '#60a5fa', '#93c5fd'],
         borderRadius: 8,
-        maxBarThickness: 28
+        maxBarThickness: 36
       }
     ]
   };
 
-  const visitsChart = {
+  const registrationsChart = {
     labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
     datasets: [
       {
-        label: 'OPD',
-        data: [42, 58, 51, 64, 47, 38, 29],
-        backgroundColor: 'rgba(0, 212, 160, 0.75)',
-        borderRadius: 8
-      },
-      {
-        label: 'IPD',
-        data: [8, 12, 10, 14, 11, 7, 5],
-        backgroundColor: 'rgba(14, 165, 233, 0.45)',
-        borderRadius: 8
-      }
-    ]
-  };
-
-  const revenueChart = {
-    labels: analytics?.revenue?.map((item) =>
-      new Date(item.month).toLocaleDateString('en-IN', { month: 'short' })
-    ) || ['Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar'],
-    datasets: [
-      {
-        label: 'Revenue',
-        data: analytics?.revenue?.map((item) => Number(item.revenue)) || [520000, 610000, 740000, 680000, 690000, 820000],
-        borderColor: '#00d4a0',
-        backgroundColor: 'rgba(0, 212, 160, 0.12)',
+        label: 'Registrations',
+        data: [210, 360, 420, 390, 510, 280, 330],
+        borderColor: '#1d4ed8',
+        backgroundColor: 'rgba(0, 166, 184, 0.12)',
         fill: true,
         tension: 0.36
       }
@@ -114,22 +83,10 @@ const AdminDashboardPage = () => {
   const chartOptions = {
     responsive: true,
     maintainAspectRatio: false,
-    plugins: {
-      legend: {
-        labels: {
-          color: '#8896b0'
-        }
-      }
-    },
+    plugins: { legend: { labels: { color: '#475569' } } },
     scales: {
-      x: {
-        ticks: { color: '#8896b0' },
-        grid: { color: 'rgba(255,255,255,0.05)' }
-      },
-      y: {
-        ticks: { color: '#8896b0' },
-        grid: { color: 'rgba(255,255,255,0.05)' }
-      }
+      x: { ticks: { color: '#475569' }, grid: { color: 'rgba(29,78,216,0.10)' } },
+      y: { ticks: { color: '#475569' }, grid: { color: 'rgba(29,78,216,0.10)' } }
     }
   };
 
@@ -137,50 +94,34 @@ const AdminDashboardPage = () => {
     <div className="dashboard-page-stack">
       <section className="dashboard-welcome">
         <div>
-          <div className="dashboard-welcome-title">Hello,</div>
+          <div className="dashboard-welcome-title">Assessment control room</div>
           <div className="dashboard-welcome-copy">
-            Here&apos;s what&apos;s happening across Suvidha Hospital today, from occupancy and appointments to diagnostics and billing.
+            Monitor drives, candidates, colleges, violations, scores, round approvals, and final selections from one admin surface.
           </div>
         </div>
         <div className="dashboard-chip-row">
-          <span className="dashboard-chip active">Live Ops</span>
-          <span className="dashboard-chip">Critical Beds</span>
-          <span className="dashboard-chip">Revenue</span>
+          <span className="dashboard-chip active">Live Drives</span>
+          <span className="dashboard-chip">Integrity</span>
+          <span className="dashboard-chip">Ranking</span>
         </div>
       </section>
 
       <section className="dashboard-stat-grid">
-        <article className="dashboard-stat-card teal">
-          <div className="dashboard-stat-icon teal">PT</div>
-          <div className="dashboard-stat-label">Total Patients</div>
-          <div className="dashboard-stat-value">{analytics?.patientStats?.total_patients || 2847}</div>
-          <div className="dashboard-stat-trend up">12.4% this month</div>
-        </article>
-        <article className="dashboard-stat-card blue">
-          <div className="dashboard-stat-icon blue">AP</div>
-          <div className="dashboard-stat-label">Appointments Today</div>
-          <div className="dashboard-stat-value">64</div>
-          <div className="dashboard-stat-trend up">8 more than yesterday</div>
-        </article>
-        <article className="dashboard-stat-card amber">
-          <div className="dashboard-stat-icon amber">BL</div>
-          <div className="dashboard-stat-label">Revenue This Month</div>
-          <div className="dashboard-stat-value">Rs 8.2L</div>
-          <div className="dashboard-stat-trend up">18.7% vs last month</div>
-        </article>
-        <article className="dashboard-stat-card rose">
-          <div className="dashboard-stat-icon rose">BD</div>
-          <div className="dashboard-stat-label">Beds Occupied</div>
-          <div className="dashboard-stat-value">73/96</div>
-          <div className="dashboard-stat-trend down">3 discharged today</div>
-        </article>
+        {funnel.map((item) => (
+          <article key={item.label} className={`dashboard-stat-card ${item.tone}`}>
+            <div className={`dashboard-stat-icon ${item.tone}`}>{item.label.slice(0, 2).toUpperCase()}</div>
+            <div className="dashboard-stat-label">{item.label}</div>
+            <div className="dashboard-stat-value">{item.value}</div>
+            <div className="dashboard-stat-trend up">{item.trend}</div>
+          </article>
+        ))}
       </section>
 
       <section className="dashboard-quick-grid">
-        {quickActions.map((item) => (
-          <button key={item.label} type="button" className="dashboard-quick-card">
-            <span className="dashboard-quick-icon">{item.icon}</span>
-            <span className="dashboard-quick-label">{item.label}</span>
+        {actions.map((label) => (
+          <button key={label} type="button" className="dashboard-quick-card" onClick={()=>label==='Create Drive'&&navigate('/dashboard/admin/drives')}>
+            <span className="dashboard-quick-icon">{label.slice(0, 2).toUpperCase()}</span>
+            <span className="dashboard-quick-label">{label}</span>
           </button>
         ))}
       </section>
@@ -189,29 +130,29 @@ const AdminDashboardPage = () => {
         <article className="dashboard-panel-card">
           <div className="dashboard-panel-head">
             <div>
-              <div className="dashboard-panel-title">Patient Visits - Last 7 Days</div>
-              <div className="dashboard-panel-subtitle">Daily OPD and IPD breakdown</div>
+              <div className="dashboard-panel-title">Round Pass Rate</div>
+              <div className="dashboard-panel-subtitle">Current active drive performance</div>
             </div>
           </div>
           <div className="dashboard-chart-area tall">
-            <Bar data={visitsChart} options={chartOptions} />
+            <Bar data={passRateChart} options={chartOptions} />
           </div>
         </article>
 
         <article className="dashboard-panel-card">
           <div className="dashboard-panel-head">
-            <div className="dashboard-panel-title">Today&apos;s Appointments</div>
+            <div className="dashboard-panel-title">Drive Timeline</div>
             <div className="dashboard-panel-link">View all</div>
           </div>
           <div className="dashboard-panel-body compact">
-            {appointmentsToday.map((item) => (
-              <div key={`${item.time}-${item.patient}`} className="dashboard-appt-item">
+            {drives.map((item) => (
+              <div key={item.name} className="dashboard-appt-item">
                 <div className="dashboard-appt-time">{item.time}</div>
                 <div className={`dashboard-appt-dot ${toneClass[item.tone]}`}></div>
                 <div>
-                  <div className="dashboard-appt-name">{item.patient}</div>
+                  <div className="dashboard-appt-name">{item.name}</div>
                   <div className="dashboard-appt-copy">
-                    {item.doctor} | {item.department}
+                    {item.scope}
                     <span className={`dashboard-badge ${toneClass[item.tone]}`}>{item.status}</span>
                   </div>
                 </div>
@@ -224,11 +165,11 @@ const AdminDashboardPage = () => {
       <section className="dashboard-grid-two">
         <article className="dashboard-panel-card">
           <div className="dashboard-panel-head">
-            <div className="dashboard-panel-title">Department Occupancy</div>
+            <div className="dashboard-panel-title">Weighted Scoring</div>
           </div>
           <div className="dashboard-panel-body">
             <div className="dashboard-progress-stack">
-              {occupancy.map((item) => (
+              {weights.map((item) => (
                 <div key={item.label}>
                   <div className="dashboard-progress-top">
                     <span>{item.label}</span>
@@ -245,10 +186,10 @@ const AdminDashboardPage = () => {
 
         <article className="dashboard-panel-card">
           <div className="dashboard-panel-head">
-            <div className="dashboard-panel-title">Recent Activity</div>
+            <div className="dashboard-panel-title">Audit Activity</div>
           </div>
           <div className="dashboard-panel-body compact">
-            {activityFeed.map((item) => (
+            {(liveActivity.length?liveActivity.map(item=>({tone:'blue',title:item.action.replaceAll('_',' '),time:new Date(item.created_at).toLocaleString()})):audit).map((item) => (
               <div key={item.title} className="dashboard-activity-item">
                 <div className={`dashboard-activity-dot ${toneClass[item.tone]}`}></div>
                 <div>
@@ -261,25 +202,16 @@ const AdminDashboardPage = () => {
         </article>
       </section>
 
-      <section className="dashboard-grid-two">
-        <article className="dashboard-panel-card">
-          <div className="dashboard-panel-head">
-            <div className="dashboard-panel-title">Doctor Performance</div>
-            <div className="dashboard-panel-subtitle">Appointments handled per consultant</div>
+      <section className="dashboard-panel-card">
+        <div className="dashboard-panel-head">
+          <div>
+            <div className="dashboard-panel-title">Registration Trend</div>
+            <div className="dashboard-panel-subtitle">Candidate registration activity across approved colleges</div>
           </div>
-          <div className="dashboard-chart-area">
-            <Bar data={performanceChart} options={chartOptions} />
-          </div>
-        </article>
-        <article className="dashboard-panel-card">
-          <div className="dashboard-panel-head">
-            <div className="dashboard-panel-title">Revenue Trend</div>
-            <div className="dashboard-panel-subtitle">Rolling 6 month billing performance</div>
-          </div>
-          <div className="dashboard-chart-area">
-            <Line data={revenueChart} options={chartOptions} />
-          </div>
-        </article>
+        </div>
+        <div className="dashboard-chart-area">
+          <Line data={registrationsChart} options={chartOptions} />
+        </div>
       </section>
     </div>
   );

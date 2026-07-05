@@ -5,21 +5,22 @@ import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
 
 const titles = {
-  '/dashboard/admin': 'Command Center',
-  '/dashboard/admin/appointments': 'Appointments',
-  '/dashboard/admin/patients': 'Patient Registry',
-  '/dashboard/admin/doctors': 'Medical Staff',
-  '/dashboard/admin/billing': 'Billing & Payments',
+  '/dashboard/admin': 'Assessment Command Center',
+  '/dashboard/admin/drives': 'Hiring Drives',
+  '/dashboard/admin/students': 'Student Registry',
+  '/dashboard/admin/recruiters': 'Recruiters',
+  '/dashboard/admin/exports': 'Reports & Exports',
   '/dashboard/admin/users': 'User Management',
-  '/dashboard/admin/reports': 'Hospital Analytics',
-  '/dashboard/admin/diagnostics': 'Vitals Workspace',
-  '/dashboard/doctor': 'Doctor Workspace',
-  '/dashboard/doctor/notes': 'Patient Notes',
-  '/dashboard/doctor/reports': 'Vitals Workspace',
-  '/dashboard/patient': 'Patient Portal',
-  '/dashboard/patient/reports': 'Medical Reports',
-  '/dashboard/patient/billing': 'Billing Center',
-  '/dashboard/admin/posts': 'New Posts'
+  '/dashboard/admin/reports': 'Assessment Analytics',
+  '/dashboard/admin/reviews': 'Admin Reviews',
+  '/dashboard/admin/question-bank': 'Question Bank',
+  '/dashboard/recruiter': 'Recruiter Workspace',
+  '/dashboard/recruiter/interview-notes': 'Interview Notes',
+  '/dashboard/recruiter/question-bank': 'Question Bank',
+  '/dashboard/recruiter/round-control': 'Candidate Round Control',
+  '/dashboard/candidate': 'Candidate Portal',
+  '/dashboard/candidate/results': 'Assessment Results',
+  '/dashboard/candidate/offer': 'Offer Letter',
 };
 
 const formatNotificationTime = (index) => {
@@ -27,68 +28,68 @@ const formatNotificationTime = (index) => {
   return slots[index] || 'Today';
 };
 
-const buildNotifications = (role, appointments, user) => {
-  const appointmentItems = appointments.slice(0, 3);
+const buildNotifications = (role, schedules, user) => {
+  const scheduleItems = schedules.slice(0, 3);
 
-  if (role === 'patient') {
-    const nextAppointment = appointmentItems[0];
+  if (role === 'student') {
+    const nextSchedule = scheduleItems[0];
     return [
-      nextAppointment && {
-        tone: 'teal',
+      nextSchedule && {
+        tone: 'blue',
         code: 'AP',
-        title: 'Appointment scheduled',
-        body: `Your visit with ${nextAppointment.doctor_name || 'the doctor'} is booked for ${nextAppointment.appointment_date || 'today'} at ${nextAppointment.appointment_time || '09:00'}.`,
+        title: 'Assessment scheduled',
+        body: `Your next round is booked for ${nextSchedule.assessment_date || 'today'} at ${nextSchedule.assessment_time || '09:00'}.`,
         time: formatNotificationTime(0)
       },
       {
         tone: 'blue',
         code: 'LB',
-        title: 'Lab report update',
-        body: 'A diagnostic report is ready to review in your reports dashboard.',
+        title: 'Result update',
+        body: 'A round result is ready to review in your results dashboard.',
         time: formatNotificationTime(1)
       }
     ].filter(Boolean);
   }
 
-  if (role === 'doctor' || role === 'lab_technician') {
+  if (role === 'recruiter' || role === 'evaluator') {
     return [
-      ...appointmentItems.slice(0, 2).map((item, index) => ({
-        tone: 'teal',
+      ...scheduleItems.slice(0, 2).map((item, index) => ({
+        tone: 'blue',
         code: 'AP',
-        title: 'Upcoming consultation',
-        body: `${item.patient_name || 'Patient'} is scheduled on ${item.appointment_date || 'today'} at ${item.appointment_time || '09:00'}.`,
+        title: 'Upcoming interview',
+        body: `${item.candidate_name || 'Candidate'} is scheduled on ${item.assessment_date || 'today'} at ${item.assessment_time || '09:00'}.`,
         time: formatNotificationTime(index)
       })),
       {
-        tone: 'amber',
+        tone: 'blue',
         code: 'LB',
-        title: 'Lab report ready for review',
-        body: `${appointmentItems[0]?.patient_name || 'A patient'} has a new diagnostics result awaiting validation.`,
+        title: 'Manual score pending',
+        body: `${scheduleItems[0]?.candidate_name || 'A candidate'} has a JAM or subjective response awaiting validation.`,
         time: formatNotificationTime(2)
       }
     ];
   }
 
   return [
-    ...appointmentItems.slice(0, 2).map((item, index) => ({
-      tone: 'teal',
+    ...scheduleItems.slice(0, 2).map((item, index) => ({
+      tone: 'blue',
       code: 'AP',
-      title: 'Appointment schedule update',
-      body: `${item.patient_name || 'Patient'} is booked with ${item.doctor_name || 'the doctor'} on ${item.appointment_date || 'today'} at ${item.appointment_time || '09:00'}.`,
+      title: 'Drive schedule update',
+      body: `${item.candidate_name || 'Candidate'} is booked for assessment on ${item.assessment_date || 'today'} at ${item.assessment_time || '09:00'}.`,
       time: formatNotificationTime(index)
     })),
     {
       tone: 'blue',
       code: 'LB',
-      title: 'Lab report uploaded',
-      body: `${appointmentItems[0]?.patient_name || 'A patient'} has a diagnostics report ready in the lab workspace.`,
+      title: 'Technical test uploaded',
+      body: `${scheduleItems[0]?.candidate_name || 'A candidate'} has a technical test ready for evaluation.`,
       time: formatNotificationTime(2)
     },
     {
-      tone: 'rose',
+      tone: 'blue',
       code: 'BL',
-      title: 'Billing follow-up',
-      body: `${user?.full_name?.split(' ')[0] || 'Team'}, one pending invoice needs follow-up before discharge.`,
+      title: 'Bypass approval requested',
+      body: `${user?.full_name?.split(' ')[0] || 'Team'}, one round bypass request needs audit approval.`,
       time: formatNotificationTime(3)
     }
   ];
@@ -99,10 +100,15 @@ const DashboardLayout = () => {
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
-  const [appointments, setAppointments] = useState([]);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [passwordForm, setPasswordForm] = useState({ current_password: '', new_password: '', confirm_password: '' });
+  const [settingsMessage, setSettingsMessage] = useState('');
+  const [schedules, setSchedules] = useState([]);
+  const [notificationRows, setNotificationRows] = useState([]);
   const userMenuRef = useRef(null);
   const notificationRef = useRef(null);
-  const pageTitle = titles[location.pathname] || 'MediCore Dashboard';
+  const showNotifications = user?.role_name !== 'student';
+  const pageTitle = titles[location.pathname] || 'AmivelTech Dashboard';
   const dateText = new Date().toLocaleDateString('en-IN', {
     weekday: 'short',
     day: 'numeric',
@@ -115,11 +121,43 @@ const DashboardLayout = () => {
     .join('')
     .slice(0, 2)
     .toUpperCase();
-  const notifications = useMemo(() => buildNotifications(user?.role_name, appointments, user), [appointments, user]);
+  const fallbackNotifications = useMemo(() => buildNotifications(user?.role_name, schedules, user), [schedules, user]);
+  const notifications = notificationRows.length
+    ? notificationRows.map((item) => ({
+      tone: 'blue',
+      code: item.type?.slice(0, 2).toUpperCase() || 'NT',
+      title: item.title,
+      body: item.body,
+      time: new Date(item.created_at).toLocaleDateString('en-IN')
+    }))
+    : fallbackNotifications;
 
   useEffect(() => {
-    api.get('/appointments').then((res) => setAppointments(res.data.data || [])).catch(() => setAppointments([]));
-  }, []);
+    api.get('/reports/analytics').then(() => setSchedules([])).catch(() => setSchedules([]));
+    if (showNotifications) {
+      api.get('/notifications').then((res) => setNotificationRows(res.data.data)).catch(() => setNotificationRows([]));
+    }
+  }, [showNotifications]);
+
+  useEffect(() => {
+    if (user?.must_change_password) {
+      setSettingsOpen(true);
+      setSettingsMessage('Please change your temporary password before continuing.');
+    }
+  }, [user]);
+
+  const submitPasswordChange = async (event) => {
+    event.preventDefault();
+    try {
+      const { data } = await api.post('/auth/change-password', passwordForm);
+      localStorage.setItem('amivel_token', data.data.token);
+      localStorage.setItem('amivel_user', JSON.stringify(data.data.user));
+      setSettingsMessage('Password changed successfully.');
+      setPasswordForm({ current_password: '', new_password: '', confirm_password: '' });
+    } catch (error) {
+      setSettingsMessage(error?.response?.data?.message || 'Unable to change password.');
+    }
+  };
 
   useEffect(() => {
     const handleOutsideClick = (event) => {
@@ -143,15 +181,15 @@ const DashboardLayout = () => {
         <header className="dashboard-topbar">
           <div>
             <div className="dashboard-topbar-title">{pageTitle}</div>
-            <div className="dashboard-topbar-subtitle">Secure hospital operations, live clinical workflows, and patient services</div>
+            <div className="dashboard-topbar-subtitle">Secure hiring drives, live assessment rounds, and candidate selection workflows</div>
           </div>
           <div className="dashboard-topbar-tools">
             <div className="dashboard-search">
               <span>SR</span>
-              <input type="text" placeholder="Search patients, doctors, invoices..." />
+              <input type="text" placeholder="Search candidates, drives, colleges..." />
             </div>
             <div className="dashboard-topbar-date">{dateText}</div>
-            <div className="dashboard-notification-wrap" ref={notificationRef}>
+            {showNotifications && <div className="dashboard-notification-wrap" ref={notificationRef}>
               <button
                 className={`dashboard-icon-button has-dot ${notificationsOpen ? 'active' : ''}`}
                 type="button"
@@ -164,7 +202,7 @@ const DashboardLayout = () => {
                   <div className="dashboard-notification-head">
                     <div>
                       <div className="dashboard-notification-title">Notifications</div>
-                      <div className="dashboard-notification-copy">Appointments, diagnostics, and service updates</div>
+                      <div className="dashboard-notification-copy">Round, score, interview, and audit updates</div>
                     </div>
                     <span className="dashboard-notification-count">{notifications.length}</span>
                   </div>
@@ -182,8 +220,8 @@ const DashboardLayout = () => {
                   </div>
                 </div>
               )}
-            </div>
-            <button className="dashboard-icon-button" type="button">ST</button>
+            </div>}
+            <button className="dashboard-icon-button" type="button" onClick={() => setSettingsOpen(true)}>ST</button>
             <div className="dashboard-user-menu-wrap" ref={userMenuRef}>
               <button className="dashboard-user-trigger" type="button" onClick={() => setMenuOpen((open) => !open)}>
                 {initials || 'DA'}
@@ -208,6 +246,40 @@ const DashboardLayout = () => {
           <Outlet />
         </main>
       </div>
+      {settingsOpen && (
+        <div className="dashboard-modal-backdrop">
+          <div className="dashboard-modal-card">
+            <div className="dashboard-modal-head">
+              <div>
+                <div className="dashboard-panel-title">Settings</div>
+                <div className="dashboard-panel-subtitle">Change your account password securely.</div>
+              </div>
+              <button className="dashboard-modal-close" type="button" onClick={() => setSettingsOpen(false)}>X</button>
+            </div>
+            <form className="dashboard-modal-form" onSubmit={submitPasswordChange}>
+              {settingsMessage && <div className="notes-alert">{settingsMessage}</div>}
+              <div className="dashboard-modal-grid">
+                <label className="dashboard-field-stack dashboard-modal-span">
+                  <span className="dashboard-form-label">Current Password</span>
+                  <input className="dashboard-form-control" type="password" required value={passwordForm.current_password} onChange={(event) => setPasswordForm((current) => ({ ...current, current_password: event.target.value }))} />
+                </label>
+                <label className="dashboard-field-stack">
+                  <span className="dashboard-form-label">New Password</span>
+                  <input className="dashboard-form-control" type="password" required minLength="8" value={passwordForm.new_password} onChange={(event) => setPasswordForm((current) => ({ ...current, new_password: event.target.value }))} />
+                </label>
+                <label className="dashboard-field-stack">
+                  <span className="dashboard-form-label">Confirm Password</span>
+                  <input className="dashboard-form-control" type="password" required minLength="8" value={passwordForm.confirm_password} onChange={(event) => setPasswordForm((current) => ({ ...current, confirm_password: event.target.value }))} />
+                </label>
+              </div>
+              <div className="dashboard-modal-actions">
+                <button type="button" className="dashboard-secondary-button" onClick={() => setSettingsOpen(false)}>Cancel</button>
+                <button type="submit" className="dashboard-action-button">Update Password</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

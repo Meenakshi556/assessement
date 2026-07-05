@@ -6,7 +6,7 @@ const start = async () => {
   try {
     await db.query('SELECT 1');
     app.listen(env.port, () => {
-      console.log(`HMS backend listening on port ${env.port}`);
+      console.log(`AmivelTech Assessment backend listening on port ${env.port}`);
     });
   } catch (error) {
     console.error('Failed to start server:', error);

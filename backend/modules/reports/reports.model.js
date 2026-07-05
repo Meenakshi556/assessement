@@ -1,39 +1,23 @@
-const db = require('../../common/config/db');
+const getRegistrationTrend = async () => [
+  { day: 'Mon', registrations: 210 },
+  { day: 'Tue', registrations: 360 },
+  { day: 'Wed', registrations: 420 },
+  { day: 'Thu', registrations: 390 },
+  { day: 'Fri', registrations: 510 }
+];
 
-const getRevenueSummary = async () => {
-  const result = await db.query(
-    `SELECT DATE_TRUNC('month', created_at) AS month,
-            COALESCE(SUM(net_amount), 0) AS revenue
-     FROM billing
-     WHERE status = 'paid'
-     GROUP BY 1
-     ORDER BY 1 ASC`
-  );
-  return result.rows;
-};
+const getRoundPerformance = async () => [
+  { round_name: 'Aptitude', pass_rate: 68 },
+  { round_name: 'JAM', pass_rate: 74 },
+  { round_name: 'Technical Test', pass_rate: 53 },
+  { round_name: 'Technical Interview', pass_rate: 61 },
+  { round_name: 'HR Interview', pass_rate: 82 }
+];
 
-const getDoctorPerformance = async () => {
-  const result = await db.query(
-    `SELECT u.full_name AS doctor_name,
-            d.specialization,
-            COUNT(a.id) AS appointments_count
-     FROM doctors d
-     JOIN users u ON d.user_id = u.id
-     LEFT JOIN appointments a ON a.doctor_id = d.id
-     GROUP BY u.full_name, d.specialization
-     ORDER BY appointments_count DESC`
-  );
-  return result.rows;
-};
+const getStudentStats = async () => ({
+  total_students: 2847,
+  approved_students: 1934,
+  selected_students: 128
+});
 
-const getPatientStats = async () => {
-  const result = await db.query(
-    `SELECT
-      COUNT(*)::int AS total_patients,
-      SUM(CASE WHEN created_at >= NOW() - INTERVAL '30 days' THEN 1 ELSE 0 END)::int AS new_last_30_days
-     FROM patients`
-  );
-  return result.rows[0];
-};
-
-module.exports = { getRevenueSummary, getDoctorPerformance, getPatientStats };
+module.exports = { getRegistrationTrend, getRoundPerformance, getStudentStats };

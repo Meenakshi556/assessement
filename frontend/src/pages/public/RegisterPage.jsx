@@ -1,67 +1,24 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect,useState } from 'react';
+import { useNavigate,useSearchParams,Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import api from '../../services/api';
 
-const RegisterPage = () => {
-  const { register } = useAuth();
-  const navigate = useNavigate();
-  const [form, setForm] = useState({
-    full_name: '',
-    email: '',
-    password: '',
-    phone: '',
-    role_name: 'patient'
-  });
-  const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
-
-  const updateField = (key, value) => {
-    setForm((current) => ({ ...current, [key]: value }));
-  };
-
-  const submit = async (e) => {
-    e.preventDefault();
-    setMessage('');
-    setError('');
-    setLoading(true);
-
-    try {
-      await register(form);
-      setMessage('Registration complete. You can now login.');
-      setTimeout(() => navigate('/login'), 1000);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  return (
-    <div className="mx-auto max-w-md px-4 py-10">
-      <h1 className="text-3xl font-bold">Create Account</h1>
-      <p className="mt-2 text-sm text-slate-500">Create a patient or staff login. Use `admin` only in development.</p>
-      <form onSubmit={submit} className="panel mt-5 space-y-4 p-6">
-        <input className="input" placeholder="Full Name" value={form.full_name} onChange={(e) => updateField('full_name', e.target.value)} />
-        <input type="email" className="input" placeholder="Email" value={form.email} onChange={(e) => updateField('email', e.target.value)} />
-        <input type="password" className="input" placeholder="Password" value={form.password} onChange={(e) => updateField('password', e.target.value)} />
-        <input className="input" placeholder="Phone" value={form.phone} onChange={(e) => updateField('phone', e.target.value)} />
-        <select className="select" value={form.role_name} onChange={(e) => updateField('role_name', e.target.value)}>
-          <option value="patient">Patient</option>
-          <option value="admin">Admin</option>
-          <option value="doctor">Doctor</option>
-          <option value="nurse">Nurse</option>
-          <option value="receptionist">Receptionist</option>
-          <option value="lab_technician">Lab Technician</option>
-        </select>
-        <button type="submit" className="btn btn-primary w-full" disabled={loading}>
-          {loading ? 'Creating account...' : 'Register'}
-        </button>
-        {message && <p className="text-sm text-emerald-600">{message}</p>}
-        {error && <p className="text-sm text-rose-600">{error}</p>}
-      </form>
-    </div>
-  );
+const RegisterPage=()=>{
+ const [params]=useSearchParams(); const driveId=Number(params.get('drive')); const navigate=useNavigate(); const {register}=useAuth();
+ const [drive,setDrive]=useState(null); const [form,setForm]=useState({registration_number:'',full_name:'',email:'',phone:'',branch:'Computer Science',year:'Final Year',gender:'Prefer not to say',password:''});
+ const [confirm,setConfirm]=useState(''); const [error,setError]=useState(''); const [loading,setLoading]=useState(false);
+ useEffect(()=>{api.get('/drives/public').then(({data})=>setDrive(data.data.find(d=>d.id===driveId)||null));},[driveId]);
+ const set=(key,value)=>setForm(f=>({...f,[key]:value}));
+ const submit=async e=>{e.preventDefault();setError('');if(!drive)return setError('Select a published hiring drive first.');if(form.password!==confirm)return setError('Passwords do not match.');setLoading(true);try{await register({...form,drive_id:drive.id,college:drive.college_name,college_name:drive.college_name,academic_year:form.year});navigate('/dashboard/candidate');}catch(err){setError(err.message);}finally{setLoading(false);}};
+ if(!driveId)return <div className="mx-auto max-w-5xl px-4 py-10"><div className="notes-alert">Registration starts from a published college drive.</div><Link className="btn btn-primary mt-4" to="/drives">View Hiring Drives</Link></div>;
+ return <div className="mx-auto max-w-5xl px-4 py-10"><div className="mb-6"><p className="assessment-kicker">Student registration</p><h1 className="text-3xl font-bold text-slate-950">Register for {drive?.drive_title||'hiring drive'}</h1></div>
+ <form onSubmit={submit} className="panel grid gap-4 p-6 md:grid-cols-2">
+  <input className="input" required placeholder="Registration Number" value={form.registration_number} onChange={e=>set('registration_number',e.target.value)}/><input className="input" required placeholder="Full Name" value={form.full_name} onChange={e=>set('full_name',e.target.value)}/>
+  <input type="email" className="input" required placeholder="Email Address" value={form.email} onChange={e=>set('email',e.target.value)}/><input className="input" placeholder="Mobile Number" value={form.phone} onChange={e=>set('phone',e.target.value)}/>
+  <input className="input" value={drive?.college_name||'Loading college...'} readOnly disabled title="College is fixed by the selected hiring drive"/><select className="select" value={form.branch} onChange={e=>set('branch',e.target.value)}><option>Computer Science</option><option>Information Technology</option><option>Electronics</option><option>Electrical</option><option>Mechanical</option></select>
+  <select className="select" value={form.year} onChange={e=>set('year',e.target.value)}><option>Final Year</option><option>Pre Final Year</option></select><select className="select" value={form.gender} onChange={e=>set('gender',e.target.value)}><option>Prefer not to say</option><option>Female</option><option>Male</option><option>Other</option></select>
+  <input type="password" className="input" required minLength="8" placeholder="Password" value={form.password} onChange={e=>set('password',e.target.value)}/><input type="password" className="input" required placeholder="Confirm Password" value={confirm} onChange={e=>setConfirm(e.target.value)}/>
+  <div className="md:col-span-2"><button className="btn btn-primary w-full" disabled={loading||!drive}>{loading?'Submitting...':'Submit Registration'}</button>{error&&<p className="mt-3 text-sm text-primary-700">{error}</p>}</div>
+ </form></div>;
 };
-
 export default RegisterPage;

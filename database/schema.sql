@@ -1,255 +1,263 @@
-CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
 CREATE TABLE IF NOT EXISTS roles (
   id SERIAL PRIMARY KEY,
-  name VARCHAR(50) UNIQUE NOT NULL,
-  description TEXT,
-  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMP NOT NULL DEFAULT NOW()
-);
-
-CREATE TABLE IF NOT EXISTS permissions (
-  id SERIAL PRIMARY KEY,
-  code VARCHAR(100) UNIQUE NOT NULL,
-  description TEXT,
-  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMP NOT NULL DEFAULT NOW()
-);
-
-CREATE TABLE IF NOT EXISTS role_permissions (
-  role_id INT NOT NULL REFERENCES roles(id) ON DELETE CASCADE,
-  permission_id INT NOT NULL REFERENCES permissions(id) ON DELETE CASCADE,
-  PRIMARY KEY (role_id, permission_id)
+  name VARCHAR(40) UNIQUE NOT NULL,
+  description TEXT
 );
 
 CREATE TABLE IF NOT EXISTS users (
   id SERIAL PRIMARY KEY,
-  full_name VARCHAR(150) NOT NULL,
-  email VARCHAR(150) UNIQUE NOT NULL,
+  full_name VARCHAR(120) NOT NULL,
+  email VARCHAR(160) UNIQUE NOT NULL,
   password_hash TEXT NOT NULL,
-  phone VARCHAR(20),
-  role_name VARCHAR(50) NOT NULL,
+  phone VARCHAR(30),
+  role_name VARCHAR(40) NOT NULL DEFAULT 'student',
+  role_id INT REFERENCES roles(id),
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  must_change_password BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMP NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
-CREATE INDEX IF NOT EXISTS idx_users_role_name ON users(role_name);
-
-CREATE TABLE IF NOT EXISTS departments (
+CREATE TABLE IF NOT EXISTS colleges (
   id SERIAL PRIMARY KEY,
-  name VARCHAR(120) UNIQUE NOT NULL,
-  description TEXT,
-  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMP NOT NULL DEFAULT NOW()
-);
-
-CREATE TABLE IF NOT EXISTS doctors (
-  id SERIAL PRIMARY KEY,
-  user_id INT UNIQUE NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  department_id INT REFERENCES departments(id) ON DELETE SET NULL,
-  specialization VARCHAR(120) NOT NULL,
-  qualification VARCHAR(150),
-  experience_years INT NOT NULL DEFAULT 0,
-  consultation_fee NUMERIC(12,2) NOT NULL DEFAULT 0,
-  availability_json JSONB,
-  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMP NOT NULL DEFAULT NOW()
-);
-
-CREATE INDEX IF NOT EXISTS idx_doctors_specialization ON doctors(specialization);
-
-CREATE TABLE IF NOT EXISTS patients (
-  id SERIAL PRIMARY KEY,
-  user_id INT UNIQUE NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  dob DATE NOT NULL,
-  gender VARCHAR(20) NOT NULL,
-  blood_group VARCHAR(10),
-  address TEXT,
-  emergency_contact_name VARCHAR(150),
-  emergency_contact_phone VARCHAR(20),
-  allergies TEXT,
-  chronic_conditions TEXT,
-  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMP NOT NULL DEFAULT NOW()
-);
-
-CREATE INDEX IF NOT EXISTS idx_patients_user_id ON patients(user_id);
-
-CREATE TABLE IF NOT EXISTS appointments (
-  id SERIAL PRIMARY KEY,
-  patient_id INT NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
-  doctor_id INT NOT NULL REFERENCES doctors(id) ON DELETE CASCADE,
-  appointment_date DATE NOT NULL,
-  appointment_time TIME NOT NULL,
-  reason TEXT,
-  status VARCHAR(30) NOT NULL DEFAULT 'scheduled',
-  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMP NOT NULL DEFAULT NOW()
-);
-
-CREATE INDEX IF NOT EXISTS idx_appointments_patient_id ON appointments(patient_id);
-CREATE INDEX IF NOT EXISTS idx_appointments_doctor_id ON appointments(doctor_id);
-CREATE INDEX IF NOT EXISTS idx_appointments_date_time ON appointments(appointment_date, appointment_time);
-
-CREATE TABLE IF NOT EXISTS medical_records (
-  id SERIAL PRIMARY KEY,
-  patient_id INT NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
-  doctor_id INT REFERENCES doctors(id) ON DELETE SET NULL,
-  diagnosis TEXT,
-  treatment_notes TEXT,
-  follow_up_date DATE,
-  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMP NOT NULL DEFAULT NOW()
-);
-
-CREATE INDEX IF NOT EXISTS idx_medical_records_patient_id ON medical_records(patient_id);
-CREATE INDEX IF NOT EXISTS idx_medical_records_doctor_id ON medical_records(doctor_id);
-CREATE INDEX IF NOT EXISTS idx_medical_records_created_at ON medical_records(created_at DESC);
-
-CREATE TABLE IF NOT EXISTS prescriptions (
-  id SERIAL PRIMARY KEY,
-  patient_id INT NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
-  doctor_id INT REFERENCES doctors(id) ON DELETE SET NULL,
-  appointment_id INT REFERENCES appointments(id) ON DELETE SET NULL,
-  medicine_name VARCHAR(180) NOT NULL,
-  dosage VARCHAR(120) NOT NULL,
-  frequency VARCHAR(120) NOT NULL,
-  duration_days INT,
-  notes TEXT,
-  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMP NOT NULL DEFAULT NOW()
-);
-
-CREATE INDEX IF NOT EXISTS idx_prescriptions_patient_id ON prescriptions(patient_id);
-
-CREATE TABLE IF NOT EXISTS diagnostic_tests (
-  id SERIAL PRIMARY KEY,
-  patient_id INT NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
-  doctor_id INT REFERENCES doctors(id) ON DELETE SET NULL,
-  test_name VARCHAR(180) NOT NULL,
-  instructions TEXT,
-  scheduled_date DATE,
-  status VARCHAR(30) NOT NULL DEFAULT 'requested',
-  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMP NOT NULL DEFAULT NOW()
-);
-
-CREATE INDEX IF NOT EXISTS idx_diagnostic_tests_patient_id ON diagnostic_tests(patient_id);
-
-CREATE TABLE IF NOT EXISTS diagnostic_reports (
-  id SERIAL PRIMARY KEY,
-  diagnostic_test_id INT NOT NULL REFERENCES diagnostic_tests(id) ON DELETE CASCADE,
-  report_title VARCHAR(200) NOT NULL,
-  report_url TEXT NOT NULL,
-  findings TEXT,
-  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMP NOT NULL DEFAULT NOW()
-);
-
-CREATE TABLE IF NOT EXISTS payment_methods (
-  id SERIAL PRIMARY KEY,
-  code VARCHAR(50) UNIQUE NOT NULL,
-  name VARCHAR(100) NOT NULL,
-  category VARCHAR(50) NOT NULL DEFAULT 'digital',
-  is_active BOOLEAN NOT NULL DEFAULT TRUE,
-  metadata JSONB,
-  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMP NOT NULL DEFAULT NOW()
-);
-
-CREATE TABLE IF NOT EXISTS billing (
-  id SERIAL PRIMARY KEY,
-  patient_id INT NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
-  appointment_id INT REFERENCES appointments(id) ON DELETE SET NULL,
-  invoice_number VARCHAR(50) UNIQUE NOT NULL,
-  amount NUMERIC(12,2) NOT NULL DEFAULT 0,
-  tax_amount NUMERIC(12,2) NOT NULL DEFAULT 0,
-  discount_amount NUMERIC(12,2) NOT NULL DEFAULT 0,
-  net_amount NUMERIC(12,2) NOT NULL DEFAULT 0,
-  due_date DATE,
-  status VARCHAR(30) NOT NULL DEFAULT 'unpaid',
-  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMP NOT NULL DEFAULT NOW()
-);
-
-ALTER TABLE billing ADD COLUMN IF NOT EXISTS services_summary TEXT;
-ALTER TABLE billing ADD COLUMN IF NOT EXISTS insurance_provider VARCHAR(120);
-ALTER TABLE billing ADD COLUMN IF NOT EXISTS insurance_policy_number VARCHAR(120);
-ALTER TABLE billing ADD COLUMN IF NOT EXISTS insurance_coverage_amount NUMERIC(12,2) NOT NULL DEFAULT 0;
-ALTER TABLE billing ADD COLUMN IF NOT EXISTS currency_code VARCHAR(10) NOT NULL DEFAULT 'INR';
-ALTER TABLE billing ADD COLUMN IF NOT EXISTS payment_terms_days INT NOT NULL DEFAULT 0;
-ALTER TABLE billing ADD COLUMN IF NOT EXISTS preferred_payment_method VARCHAR(80);
-ALTER TABLE billing ADD COLUMN IF NOT EXISTS notes TEXT;
-
-CREATE INDEX IF NOT EXISTS idx_billing_patient_id ON billing(patient_id);
-
-CREATE TABLE IF NOT EXISTS payments (
-  id SERIAL PRIMARY KEY,
-  billing_id INT NOT NULL REFERENCES billing(id) ON DELETE CASCADE,
-  amount_paid NUMERIC(12,2) NOT NULL,
-  payment_method VARCHAR(50) NOT NULL,
-  payment_status VARCHAR(50) NOT NULL,
-  transaction_ref VARCHAR(120),
-  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMP NOT NULL DEFAULT NOW()
-);
-
-ALTER TABLE payments ADD COLUMN IF NOT EXISTS payment_method_id INT REFERENCES payment_methods(id) ON DELETE SET NULL;
-ALTER TABLE payments ADD COLUMN IF NOT EXISTS gateway_provider VARCHAR(80);
-ALTER TABLE payments ADD COLUMN IF NOT EXISTS paid_at TIMESTAMP NOT NULL DEFAULT NOW();
-ALTER TABLE payments ADD COLUMN IF NOT EXISTS notes TEXT;
-
-CREATE TABLE IF NOT EXISTS beds (
-  id SERIAL PRIMARY KEY,
-  bed_number VARCHAR(50) UNIQUE NOT NULL,
-  ward VARCHAR(120) NOT NULL,
-  room_number VARCHAR(50),
-  status VARCHAR(30) NOT NULL DEFAULT 'available',
-  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMP NOT NULL DEFAULT NOW()
-);
-
-CREATE TABLE IF NOT EXISTS admissions (
-  id SERIAL PRIMARY KEY,
-  patient_id INT NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
-  bed_id INT NOT NULL REFERENCES beds(id) ON DELETE RESTRICT,
-  reason TEXT,
-  attending_doctor_id INT REFERENCES doctors(id) ON DELETE SET NULL,
-  admitted_at TIMESTAMP NOT NULL,
-  discharged_at TIMESTAMP,
-  status VARCHAR(30) NOT NULL DEFAULT 'admitted',
-  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMP NOT NULL DEFAULT NOW()
-);
-
-CREATE INDEX IF NOT EXISTS idx_admissions_patient_id ON admissions(patient_id);
-
-CREATE TABLE IF NOT EXISTS posts (
-  id SERIAL PRIMARY KEY,
-  title VARCHAR(200) NOT NULL,
-  content TEXT NOT NULL,
-  media_url TEXT,
-  website_published BOOLEAN NOT NULL DEFAULT FALSE,
-  website_published_at TIMESTAMP,
-  created_by INT REFERENCES users(id) ON DELETE SET NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-  updated_at TIMESTAMP NOT NULL DEFAULT NOW()
-);
-
-CREATE INDEX IF NOT EXISTS idx_posts_created_at ON posts(created_at DESC);
-CREATE INDEX IF NOT EXISTS idx_posts_website_published ON posts(website_published, website_published_at DESC);
-
-CREATE TABLE IF NOT EXISTS post_publish_logs (
-  id SERIAL PRIMARY KEY,
-  post_id INT NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
-  platform VARCHAR(30) NOT NULL,
-  publish_status VARCHAR(30) NOT NULL,
-  external_post_id VARCHAR(200),
-  response_message TEXT,
-  published_at TIMESTAMP,
+  name VARCHAR(180) UNIQUE NOT NULL,
+  city VARCHAR(100),
+  state VARCHAR(100),
+  is_approved BOOLEAN NOT NULL DEFAULT TRUE,
+  coordinator_user_id INT REFERENCES users(id) ON DELETE SET NULL,
   created_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS idx_post_publish_logs_post_id ON post_publish_logs(post_id);
+CREATE TABLE IF NOT EXISTS students (
+  id SERIAL PRIMARY KEY,
+  user_id INT UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+  registration_number VARCHAR(80) UNIQUE NOT NULL,
+  college_id INT REFERENCES colleges(id),
+  branch VARCHAR(100) NOT NULL,
+  academic_year VARCHAR(40) NOT NULL,
+  gender VARCHAR(40),
+  resume_url TEXT,
+  approval_status VARCHAR(30) NOT NULL DEFAULT 'pending',
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS recruiters (
+  id SERIAL PRIMARY KEY,
+  user_id INT UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+  company_name VARCHAR(160) NOT NULL,
+  team_name VARCHAR(120),
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS hiring_drives (
+  id SERIAL PRIMARY KEY,
+  recruiter_id INT REFERENCES recruiters(id) ON DELETE SET NULL,
+  company_name VARCHAR(160) NOT NULL,
+  job_role VARCHAR(160) NOT NULL,
+  package VARCHAR(80),
+  job_description TEXT,
+  eligible_branches TEXT[],
+  eligible_year VARCHAR(40),
+  registration_start DATE,
+  registration_end DATE,
+  assessment_start TIMESTAMP,
+  assessment_end TIMESTAMP,
+  number_of_rounds INT NOT NULL DEFAULT 5,
+  manage_actions JSONB NOT NULL DEFAULT '[]'::jsonb,
+  results_published BOOLEAN NOT NULL DEFAULT FALSE,
+  status VARCHAR(30) NOT NULL DEFAULT 'draft',
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+-- Hiring-drive upgrade (safe for existing installations).
+ALTER TABLE hiring_drives ADD COLUMN IF NOT EXISTS drive_title VARCHAR(180);
+ALTER TABLE hiring_drives ADD COLUMN IF NOT EXISTS college_name VARCHAR(180);
+ALTER TABLE hiring_drives ADD COLUMN IF NOT EXISTS location VARCHAR(180);
+ALTER TABLE hiring_drives ADD COLUMN IF NOT EXISTS drive_datetime TIMESTAMP;
+ALTER TABLE hiring_drives ADD COLUMN IF NOT EXISTS assessment_type VARCHAR(40) DEFAULT 'aptitude';
+ALTER TABLE hiring_drives ADD COLUMN IF NOT EXISTS visibility_status VARCHAR(20) NOT NULL DEFAULT 'hidden';
+ALTER TABLE hiring_drives ADD COLUMN IF NOT EXISTS created_by_user_id INT REFERENCES users(id) ON DELETE SET NULL;
+
+CREATE TABLE IF NOT EXISTS drive_colleges (
+  drive_id INT REFERENCES hiring_drives(id) ON DELETE CASCADE,
+  college_id INT REFERENCES colleges(id) ON DELETE CASCADE,
+  PRIMARY KEY (drive_id, college_id)
+);
+
+CREATE TABLE IF NOT EXISTS drive_registrations (
+  id SERIAL PRIMARY KEY,
+  drive_id INT REFERENCES hiring_drives(id) ON DELETE CASCADE,
+  student_id INT REFERENCES students(id) ON DELETE CASCADE,
+  status VARCHAR(30) NOT NULL DEFAULT 'registered',
+  registered_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  UNIQUE (drive_id, student_id)
+);
+
+CREATE TABLE IF NOT EXISTS assessment_rounds (
+  id SERIAL PRIMARY KEY,
+  drive_id INT REFERENCES hiring_drives(id) ON DELETE CASCADE,
+  round_number INT NOT NULL,
+  round_name VARCHAR(120) NOT NULL,
+  round_type VARCHAR(60) NOT NULL,
+  duration_minutes INT,
+  passing_marks NUMERIC(8,2),
+  total_marks NUMERIC(8,2),
+  weight_percent NUMERIC(5,2) NOT NULL DEFAULT 0,
+  can_bypass BOOLEAN NOT NULL DEFAULT TRUE,
+  is_mandatory BOOLEAN NOT NULL DEFAULT FALSE,
+  UNIQUE (drive_id, round_number)
+);
+
+CREATE TABLE IF NOT EXISTS question_categories (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR(120) UNIQUE NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS question_subjects (
+  id SERIAL PRIMARY KEY,
+  category_id INT REFERENCES question_categories(id) ON DELETE SET NULL,
+  name VARCHAR(120) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS questions (
+  id SERIAL PRIMARY KEY,
+  subject_id INT REFERENCES question_subjects(id) ON DELETE SET NULL,
+  question_type VARCHAR(40) NOT NULL,
+  difficulty VARCHAR(30) NOT NULL DEFAULT 'medium',
+  question_text TEXT NOT NULL,
+  options JSONB,
+  correct_answer JSONB,
+  marks NUMERIC(8,2) NOT NULL DEFAULT 1,
+  negative_marks NUMERIC(8,2) NOT NULL DEFAULT 0,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+ALTER TABLE questions ADD COLUMN IF NOT EXISTS exam_type VARCHAR(20) NOT NULL DEFAULT 'Aptitude';
+
+CREATE TABLE IF NOT EXISTS student_round_attempts (
+  id SERIAL PRIMARY KEY,
+  drive_registration_id INT REFERENCES drive_registrations(id) ON DELETE CASCADE,
+  round_id INT REFERENCES assessment_rounds(id) ON DELETE CASCADE,
+  started_at TIMESTAMP,
+  submitted_at TIMESTAMP,
+  score NUMERIC(8,2),
+  status VARCHAR(30) NOT NULL DEFAULT 'locked',
+  evaluator_user_id INT REFERENCES users(id) ON DELETE SET NULL,
+  feedback TEXT,
+  attendance_status VARCHAR(30),
+  recruiter_remarks TEXT,
+  evaluation_status VARCHAR(30),
+  UNIQUE (drive_registration_id, round_id)
+);
+ALTER TABLE student_round_attempts ADD COLUMN IF NOT EXISTS expires_at TIMESTAMP;
+
+CREATE TABLE IF NOT EXISTS jam_schedules (
+  id SERIAL PRIMARY KEY,
+  drive_id INT REFERENCES hiring_drives(id) ON DELETE CASCADE,
+  round_id INT REFERENCES assessment_rounds(id) ON DELETE SET NULL,
+  venue TEXT NOT NULL,
+  reporting_time TIMESTAMP NOT NULL,
+  instructions TEXT,
+  created_by_user_id INT REFERENCES users(id) ON DELETE SET NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS reviews (
+  id SERIAL PRIMARY KEY,
+  student_id INT REFERENCES students(id) ON DELETE CASCADE,
+  drive_id INT REFERENCES hiring_drives(id) ON DELETE SET NULL,
+  reviewer_user_id INT REFERENCES users(id) ON DELETE SET NULL,
+  title VARCHAR(160) NOT NULL,
+  rating INT CHECK (rating BETWEEN 1 AND 5),
+  comments TEXT NOT NULL,
+  status VARCHAR(30) NOT NULL DEFAULT 'open',
+  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS notifications (
+  id SERIAL PRIMARY KEY,
+  user_id INT REFERENCES users(id) ON DELETE CASCADE,
+  role_name VARCHAR(40),
+  title VARCHAR(160) NOT NULL,
+  body TEXT NOT NULL,
+  type VARCHAR(80) NOT NULL DEFAULT 'system',
+  is_read BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS answers (
+  id SERIAL PRIMARY KEY,
+  attempt_id INT REFERENCES student_round_attempts(id) ON DELETE CASCADE,
+  question_id INT REFERENCES questions(id) ON DELETE CASCADE,
+  response JSONB,
+  score_awarded NUMERIC(8,2),
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS interviews (
+  id SERIAL PRIMARY KEY,
+  attempt_id INT REFERENCES student_round_attempts(id) ON DELETE CASCADE,
+  interviewer_user_id INT REFERENCES users(id) ON DELETE SET NULL,
+  scheduled_at TIMESTAMP NOT NULL,
+  meeting_link TEXT,
+  feedback TEXT,
+  technical_knowledge INT,
+  problem_solving INT,
+  communication INT,
+  leadership INT,
+  cultural_fit INT,
+  status VARCHAR(30) NOT NULL DEFAULT 'scheduled'
+);
+
+CREATE TABLE IF NOT EXISTS round_bypass_logs (
+  id SERIAL PRIMARY KEY,
+  attempt_id INT REFERENCES student_round_attempts(id) ON DELETE CASCADE,
+  bypassed_by_user_id INT REFERENCES users(id) ON DELETE SET NULL,
+  reason TEXT NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS activity_logs (
+  id SERIAL PRIMARY KEY,
+  user_id INT REFERENCES users(id) ON DELETE SET NULL,
+  action VARCHAR(120) NOT NULL,
+  entity_type VARCHAR(80),
+  entity_id INT,
+  ip_address VARCHAR(80),
+  metadata JSONB,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS violation_logs (
+  id SERIAL PRIMARY KEY,
+  attempt_id INT REFERENCES student_round_attempts(id) ON DELETE CASCADE,
+  violation_type VARCHAR(100) NOT NULL,
+  severity VARCHAR(30) NOT NULL DEFAULT 'medium',
+  details TEXT,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS email_templates (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR(120) UNIQUE NOT NULL,
+  subject TEXT NOT NULL,
+  body TEXT NOT NULL,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_students_college_id ON students(college_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_students_registration_number_lower ON students(LOWER(registration_number));
+CREATE INDEX IF NOT EXISTS idx_hiring_drives_status ON hiring_drives(status);
+CREATE INDEX IF NOT EXISTS idx_attempts_status ON student_round_attempts(status);
+CREATE INDEX IF NOT EXISTS idx_activity_logs_user_id ON activity_logs(user_id);
+CREATE INDEX IF NOT EXISTS idx_violation_logs_attempt_id ON violation_logs(attempt_id);
+CREATE INDEX IF NOT EXISTS idx_reviews_student_id ON reviews(student_id);
+CREATE INDEX IF NOT EXISTS idx_notifications_user_id ON notifications(user_id);
+CREATE INDEX IF NOT EXISTS idx_jam_schedules_drive_id ON jam_schedules(drive_id);

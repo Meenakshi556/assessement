@@ -5,6 +5,6 @@ const controller = require('./reports.controller');
 
 const router = express.Router();
 
-router.get('/analytics', auth, authorize('admin', 'doctor'), controller.getAnalytics);
+router.get('/analytics', auth, authorize('admin', 'recruiter', 'evaluator'), controller.getAnalytics);
 
 module.exports = router;
